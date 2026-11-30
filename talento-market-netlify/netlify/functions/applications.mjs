@@ -54,9 +54,12 @@ export default async (request) => {
   if (body.action === "assessment") {
     const a = items.find(x => x.id === body.applicationId);
     if (!a) return json({ error: "No se encontró la postulación." }, 404);
-    if (a.assessment) return json({ error: "Esta postulación ya tiene respuestas registradas. Contacta a Recursos Humanos si necesitas corregirlas." }, 409);
     const assessment = body.assessment || {};
-    if (!Array.isArray(assessment.answers) || assessment.answers.length !== 5 || !Array.isArray(assessment.star) || assessment.star.length !== 2 || !assessment.caseAnswer) {
+    const hasCurrentVersion = Array.isArray(a.assessment?.aptAnswers) && Array.isArray(a.assessment?.personalityAnswers);
+    if (hasCurrentVersion) return json({ error: "Esta versión de la evaluación ya fue enviada. Contacta a Recursos Humanos si necesitas corregirla." }, 409);
+    if (a.assessment) assessment.legacyAssessment = a.assessment;
+    assessment.assessmentVersion = 2;
+    if (!Array.isArray(assessment.answers) || assessment.answers.length !== 5 || !Array.isArray(assessment.aptAnswers) || assessment.aptAnswers.length !== 5 || !Array.isArray(assessment.personalityAnswers) || assessment.personalityAnswers.length !== 5 || !Array.isArray(assessment.star) || assessment.star.length !== 2 || !assessment.caseAnswer) {
       return json({ error: "La evaluación está incompleta." }, 400);
     }
     a.assessment = assessment;
